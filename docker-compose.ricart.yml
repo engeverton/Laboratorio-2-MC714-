@@ -1,0 +1,37 @@
+# Exclusao mutua Ricart-Agrawala - 3 nos disputando a secao critica.
+#
+# Executar:  docker compose -f docker-compose.ricart.yml up
+#
+# O que observar nos logs:
+#   - os 3 REQUESTs saem "juntos" com timestamps de Lamport concorrentes;
+#   - a ordem de entrada na SC segue o par (timestamp, id);
+#   - "ADIADO": um no segurando a resposta enquanto tem prioridade / esta na SC;
+#   - ao SAIR, os REPLYs adiados destravam o proximo da fila.
+
+x-node: &node
+  image: python:3.12-slim
+  volumes:
+    - ./src:/app/src:ro
+  working_dir: /app/src
+  command: python -u -m ricart_agrawala.node
+  environment: &env
+    PEERS: "1:node1:5000,2:node2:5000,3:node3:5000"
+    NUM_CS: "2"
+    CS_DURATION: "1.0"
+
+services:
+  node1:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "1"
+  node2:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "2"
+  node3:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "3"

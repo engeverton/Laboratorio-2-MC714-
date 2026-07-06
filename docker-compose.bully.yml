@@ -1,0 +1,54 @@
+# Eleicao de lider Bully - 5 nos.
+#
+# Executar:   docker compose -f docker-compose.bully.yml up
+#
+# Roteiro de demonstracao (para o video):
+#   1. Bootstrap: todos convocam eleicao; node5 (maior id) vence e passa a
+#      difundir HEARTBEAT.
+#   2. Em OUTRO terminal, derrube o coordenador:
+#         docker compose -f docker-compose.bully.yml kill node5
+#   3. Em ~4s os seguidores acusam timeout de heartbeat, convocam eleicao
+#      e node4 vence (maior id VIVO). Observe as mensagens ELECTION/OK/
+#      COORDINATOR nos logs.
+#   4. Opcional - ressuscitar o antigo lider (ele retoma o posto por ter
+#      o maior id, comportamento classico do valentao):
+#         docker compose -f docker-compose.bully.yml start node5
+#
+# RUN_FOR alto (600s) para dar tempo da demonstracao manual ao vivo.
+
+x-node: &node
+  image: python:3.12-slim
+  volumes:
+    - ./src:/app/src:ro
+  working_dir: /app/src
+  command: python -u -m bully.node
+  environment: &env
+    PEERS: "1:node1:5000,2:node2:5000,3:node3:5000,4:node4:5000,5:node5:5000"
+    RUN_FOR: "600"
+
+services:
+  node1:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "1"
+  node2:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "2"
+  node3:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "3"
+  node4:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "4"
+  node5:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "5"

@@ -1,0 +1,39 @@
+# Relogio logico de Lamport - 3 nos.
+#
+# Sem Dockerfile e sem build: usamos a imagem oficial python:3.12-slim e
+# montamos ./src como volume somente-leitura. So stdlib => nada a instalar.
+# O DNS interno da rede bridge do Compose resolve o NOME DO SERVICO
+# (node1, node2, node3) para o IP do conteiner - e assim que PEERS funciona.
+#
+# Executar:  docker compose -f docker-compose.lamport.yml up
+# Encerrar:  docker compose -f docker-compose.lamport.yml down
+#
+# "python -u" = stdout sem buffer: logs aparecem em tempo real no terminal
+# (essencial para a demonstracao no video).
+
+x-node: &node
+  image: python:3.12-slim
+  volumes:
+    - ./src:/app/src:ro
+  working_dir: /app/src
+  command: python -u -m lamport.node
+  environment: &env
+    PEERS: "1:node1:5000,2:node2:5000,3:node3:5000"
+    NUM_EVENTS: "3"
+
+services:
+  node1:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "1"
+  node2:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "2"
+  node3:
+    <<: *node
+    environment:
+      <<: *env
+      NODE_ID: "3"
